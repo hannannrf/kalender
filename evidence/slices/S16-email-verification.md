@@ -100,7 +100,7 @@ Local check, 30 Nov 2026:
 | S16-1 to S16-8 | `verify.test.ts`: 8 of 8 pass on Neon `dev`; identity tests 35 of 35. |
 | S16-9 | Code review: `verifyLink()` in `routes.ts` uses only the Vercel variables when they exist. |
 | S16-11 | Pass. Local: lint and `tsc` (server, web, api) clean; full suite 210 passed and 2 skipped, plus 15 Google Calendar tests (225 pass, 8 more than before S16); `npm run build -w web` passes. CI on PR #18: 3 of 3 checks pass. Preview `kalender-hy5azpppx` built (migration step ran) and `/api/health` answers ok. |
-| S16-10 | Not yet run. `SMTP_USER` and `SMTP_PASS` are set for Production only; the human must add them to Preview (or approve a production check). |
+| S16-10 | Pass on the second preview. On the first preview (`kalender-hy5azpppx`, built from `e78dd0e`) Abdul Hannan Rauf's sign-up went straight into the app, so the email step was off in that build; the cause was not found, because that build cannot say whether mail is on. `fd64231` added `mail: on/off` to `/api/health` (no address). The next preview (`kalender-78lqmm3bq`) answered `mail: on`; a throwaway `@example.com` sign-up there answered `verify: sent`. Abdul Hannan Rauf then signed up with his real Gmail on that preview, received the email, opened the link and signed in (30 Nov 2026: "its working"). |
 
 ## 7. Human decision
 
