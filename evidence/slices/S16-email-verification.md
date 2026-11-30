@@ -104,11 +104,11 @@ Local check, 30 Nov 2026:
 
 ## 7. Human decision
 
-Pending.
+**Accept**, Abdul Hannan Rauf, 30 Nov 2026 ("Accept, merge and tag"). Reason: S16-1 to S16-11 pass, including a real Gmail confirmation on the preview (S16-10), and CI is green on PR #18. He chose to merge before the demo on 1 Dec, so the demo's sign-up step needs a real inbox. Mahd has not been asked about the AC-01.1 change yet.
 
 ## 8. Integrate
 
-Pending: pull request, CI, merge and tag `S16-accepted` only after the human decision. Migration 009 runs on the production database at the next production build. New Vercel variables: `SMTP_USER`, `SMTP_PASS`.
+PR #18 merged into `main` with a merge commit, tagged `S16-accepted`; CI on `main` is Gate 4. Migration 009 runs on the production database at the production build and marks existing accounts as confirmed. New dependency: `nodemailer` (approved, D-31). New Vercel variables: `SMTP_USER`, `SMTP_PASS` (Production and Preview).
 
 ## 9. Context updated
 
@@ -118,4 +118,4 @@ Pending: pull request, CI, merge and tag `S16-accepted` only after the human dec
 - AGENTS.md section 2 (`nodemailer`).
 - `architecture.md` identity row.
 - `.env.example`.
-- The evidence log row is added after the human decision.
+- Row 19 in `evidence/workflow-evidence-log.md`.
