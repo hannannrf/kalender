@@ -98,7 +98,7 @@ Each module exposes only what is in its `index.ts`. Signatures are indicative, a
 
 | Module | Public interface (main operations) |
 |---|---|
-| `identity` | `registerAccount`, `signIn`, `signOut`, `me`, `requireUser()` (middleware → `req.userId`), `deleteAccount(userId)`; registers the tick task `purgeExpiredSessions` and the job handler `resumeAccountDeletion` |
+| `identity` | `registerAccount`, `signIn`, `signOut`, `me`, `requireUser()` (middleware → `req.userId`), `deleteAccount(userId)`, `confirmEmail` and `resendConfirmation` (S16, D-31); registers the tick task `purgeExpiredSessions` and the job handler `resumeAccountDeletion` |
 | `chats` | `previewExport(userId, upload, dateOrder?) → {chatNameFromFile, needsDateOrder}` (stores nothing), `approveChat(userId, upload, {confirmedName, lookBackDays, dateOrder?})`, `updateChat(userId, chatId, upload, {dateOrder?})`, `listChats(userId)`, `revokeChat(userId, chatId)`, `deleteAllForUser(userId)` |
 | `ingestion` | `parseExport(bytes, filename, dateOrder?) → Parsed \| Rejected \| NeedsDateOrder`, `selectEligible(parsed, pointers) → {eligible, newPointers}` |
 | `detection` | `detect(text, sentAt) → DetectedEventDraft[]` |

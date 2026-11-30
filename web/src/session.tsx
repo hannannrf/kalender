@@ -7,7 +7,10 @@ type State = { status: 'loading' } | { status: 'signed-out'; notice?: string } |
 
 type Session = State & {
   signIn: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  /** S16: 'sent' or 'failed' when the account waits for its emailed link; 'signed-in' when email is not configured. */
+  register: (email: string, password: string) => Promise<'signed-in' | 'sent' | 'failed'>;
+  /** S16 "Send again": returns the server's message, which is the same whether or not the account exists. */
+  resendVerification: (email: string) => Promise<string>;
   signOut: () => Promise<void>;
   /** FR-13: throws ApiError 403 with fields.password when the password is wrong. */
   deleteAccount: (password: string) => Promise<void>;
@@ -36,7 +39,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const value: Session = {
     ...state,
     signIn: enter('/auth/sign-in'),
-    register: enter('/auth/register'),
+    register: async (email, password) => {
+      const answer = await api<Account & { verify?: 'sent' | 'failed' }>('/auth/register', { method: 'POST', body: { email, password } });
+      if (answer.verify) return answer.verify;
+      setState({ status: 'signed-in', account: { email: answer.email } });
+      return 'signed-in';
+    },
+    resendVerification: async (email) => (await api<{ message: string }>('/auth/resend-verification', { method: 'POST', body: { email } })).message,
     signOut: async () => {
       await forgetThisPhone(); // S10 decision 4: a shared phone stops getting this User's Reminders
       await api('/auth/sign-out', { method: 'POST' });

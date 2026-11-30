@@ -39,8 +39,8 @@ export function App() {
   if (session.status === 'signed-out') {
     return (
       <Routes>
-        <Route path="/sign-in" element={<AuthPage mode="sign-in" />} />
-        <Route path="/create-account" element={<AuthPage mode="create" />} />
+        <Route path="/sign-in" element={<AuthPage key="sign-in" mode="sign-in" />} />
+        <Route path="/create-account" element={<AuthPage key="create" mode="create" />} />
         <Route path="*" element={<Navigate to="/sign-in" replace />} />
       </Routes>
     );

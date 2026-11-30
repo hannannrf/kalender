@@ -2,11 +2,15 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.3 (OQ-05 closed: the upload nudge is not built) |
-| Previous version | 1.2 (product renamed for Deliverable 4; no requirement changed) |
+| Version | 1.4 (new accounts confirm their email, S16) |
+| Previous version | 1.3 (OQ-05 closed: the upload nudge is not built) |
 | Course | ISE1003 Introduction to Software Engineering, Deliverable 3 input |
 | Client | Mahd Ahmed |
 | Team | Abdul Hannan Rauf, Zain Amjad, Muhammad Areeb |
+
+## Changes in v1.4
+
+A new account now confirms its email address before it can be used (D-31, slice S16, 30 Nov 2026). Kalender emails a link; the account can sign in only after the link is opened. The link works for 24 hours and can be sent again at most once a minute. AC-01.1 is amended. Accounts made before v1.4 count as confirmed. When the deployment has no email account configured (local runs and CI), accounts are confirmed at once. No other FR, NFR, BR, constraint or threshold changed.
 
 ## Changes in v1.3
 
@@ -266,7 +270,7 @@ Unless stated otherwise, example messages are sent on Monday 19 October 2026 at 
 
 | ID | FR | Acceptance criterion |
 |---|---|---|
-| AC-01.1 | FR-01 | Given a new person, when they create an account, then they are signed in; a returning User can sign in to their existing account. |
+| AC-01.1 | FR-01 | Given a new person, when they create an account, then they are signed in; a returning User can sign in to their existing account. *(v1.4)* When email confirmation is on, the new person is signed in only after opening the link emailed to them; until then sign-in says the email needs confirming. |
 | AC-01.2 | FR-01 | Given User A is signed in, when A tries to open an Event that belongs to User B, then access is refused (BR-11). |
 | AC-02.1 | FR-02 | **N (CR-1).** Given an Android Chat Export of "SE-3D Class" uploaded on Monday 19 October 2026 at 10:25 with the default 7-day Look-back Period, when the User confirms the Chat name, then "SE-3D Class" is an Approved Chat with Start Point 12 October 2026 10:25, and exactly the 6 text messages sent since then are read. Messages from 1, 8 and 11 October, the media line, the deleted-message line and WhatsApp notices are not read, and a three-line message is read as one message. |
 | AC-02.2 | FR-02 | **N (CR-1).** Given an iPhone `.zip` Chat Export of "ISE Project Team" containing a photo, when it is approved with a 3-day Look-back Period, then the 2 text messages sent since the Start Point are read and the photo file is never opened. |

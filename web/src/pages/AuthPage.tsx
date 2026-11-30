@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api';
 import { useSession } from '../session';
 import styles from './AuthPage.module.css';
 
 type Mode = 'sign-in' | 'create';
 type Errors = { email?: string; password?: string; form?: string };
+/** S16: what the create-account screen hands to the sign-in screen. */
+type Handover = { pending: string; failed?: boolean };
 
 const copy = {
   'sign-in': { title: 'Sign in', button: 'Sign in', busy: 'Signing in…', switchText: 'New to Kalender?', switchLink: 'Create an account', switchTo: '/create-account' },
@@ -21,9 +23,25 @@ const preview = [
 
 export function AuthPage({ mode }: { mode: Mode }) {
   const session = useSession();
-  const [errors, setErrors] = useState<Errors>({});
+  const navigate = useNavigate();
+  const handover = useLocation().state as Handover | null;
+  const verified = useSearchParams()[0].get('verified');
+  // S16: the email that still waits for its link, so "Send again" knows where to send.
+  const [pending, setPending] = useState(handover?.pending);
+  const [notice, setNotice] = useState<string | undefined>(() => {
+    if (handover && !handover.failed) return `We emailed a confirmation link to ${handover.pending}. Open it, then sign in here. It can take a minute; check Spam too.`;
+    if (verified === '1') return 'Email confirmed. Sign in to start.';
+    return undefined;
+  });
+  const [errors, setErrors] = useState<Errors>(() => {
+    if (handover?.failed) return { form: 'Your account is created, but the confirmation email could not be sent. Use Send the link again.' };
+    if (verified === '0') return { form: 'This link does not work any more. Sign in to get a new one.' };
+    return {};
+  });
   const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false);
   const text = copy[mode];
+  const shownNotice = notice ?? (session.status === 'signed-out' ? session.notice : undefined);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,14 +50,33 @@ export function AuthPage({ mode }: { mode: Mode }) {
     const password = String(data.get('password') ?? '');
     setBusy(true);
     setErrors({});
+    setNotice(undefined);
     try {
-      await (mode === 'create' ? session.register(email, password) : session.signIn(email, password));
+      if (mode === 'create') {
+        const result = await session.register(email, password);
+        if (result !== 'signed-in') navigate('/sign-in', { state: { pending: email, failed: result === 'failed' } satisfies Handover });
+      } else {
+        await session.signIn(email, password);
+      }
     } catch (err) {
+      if (err instanceof ApiError && err.body.error === 'email_not_verified') setPending(email);
       if (err instanceof ApiError && err.body.fields) setErrors(err.body.fields);
       else if (err instanceof ApiError && err.body.message) setErrors({ form: err.body.message });
       else setErrors({ form: 'Kalender could not reach the server. Check your connection and try again.' });
       setBusy(false);
     }
+  }
+
+  async function resend() {
+    if (!pending) return;
+    setResending(true);
+    setErrors({});
+    try {
+      setNotice(await session.resendVerification(pending));
+    } catch {
+      setErrors({ form: 'Kalender could not reach the server. Check your connection and try again.' });
+    }
+    setResending(false);
   }
 
   return (
@@ -62,9 +99,9 @@ export function AuthPage({ mode }: { mode: Mode }) {
       <form className={styles.card} onSubmit={submit} noValidate aria-labelledby="auth-title">
         <h2 id="auth-title">{text.title}</h2>
 
-        {session.status === 'signed-out' && session.notice && (
+        {shownNotice && (
           <p className={styles.notice} role="status">
-            {session.notice}
+            {shownNotice}
           </p>
         )}
 
@@ -72,6 +109,12 @@ export function AuthPage({ mode }: { mode: Mode }) {
           <p className={styles.formError} role="alert">
             {errors.form}
           </p>
+        )}
+
+        {pending && mode === 'sign-in' && (
+          <button className={styles.secondary} type="button" onClick={resend} disabled={resending}>
+            {resending ? 'Sending…' : 'Send the link again'}
+          </button>
         )}
 
         <div className={styles.field}>
@@ -82,6 +125,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
             type="email"
             autoComplete="email"
             inputMode="email"
+            defaultValue={handover?.pending}
             required
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? 'email-error' : undefined}

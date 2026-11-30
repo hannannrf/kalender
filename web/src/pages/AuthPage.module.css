@@ -130,6 +130,23 @@
   cursor: pointer;
 }
 
+/* S16: "Send the link again" */
+.secondary {
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondary:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
 .primary:disabled {
   opacity: 0.7;
   cursor: progress;
