@@ -99,7 +99,7 @@ Local check, 30 Nov 2026:
 | S16-3 | Pass. The agent gave the account a known token in the dev database. Opening the link gave `/sign-in?verified=1` with "Email confirmed. Sign in to start."; sign-in then answered 200; the same link again redirected to `verified=0`, which shows "This link does not work any more. Sign in to get a new one." The account was then deleted. |
 | S16-1 to S16-8 | `verify.test.ts`: 8 of 8 pass on Neon `dev`; identity tests 35 of 35. |
 | S16-9 | Code review: `verifyLink()` in `routes.ts` uses only the Vercel variables when they exist. |
-| S16-11 | Local: lint and `tsc` (server, web, api) clean. Full suite and web build: see section 7 notes. CI: see the pull request. |
+| S16-11 | Pass. Local: lint and `tsc` (server, web, api) clean; full suite 210 passed and 2 skipped, plus 15 Google Calendar tests (225 pass, 8 more than before S16); `npm run build -w web` passes. CI on PR #18: 3 of 3 checks pass. Preview `kalender-hy5azpppx` built (migration step ran) and `/api/health` answers ok. |
 | S16-10 | Not yet run. `SMTP_USER` and `SMTP_PASS` are set for Production only; the human must add them to Preview (or approve a production check). |
 
 ## 7. Human decision
