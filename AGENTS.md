@@ -22,7 +22,7 @@ If any instruction here conflicts with those files, stop and ask (see the last s
 
 - **Language:** TypeScript everywhere.
 - **PWA:** React + Vite + `react-router-dom`, with a hand-written service worker (web push, Android share target). No Workbox or `vite-plugin-pwa`.
-- **Server:** Node.js + Express, `multer` (memory storage only), `bcryptjs`, `fflate` (only to inflate `_chat.txt`), `web-push`.
+- **Server:** Node.js + Express, `multer` (memory storage only), `bcryptjs`, `fflate` (only to inflate `_chat.txt`), `web-push`, `nodemailer` (only for the S16 confirmation email, D-31).
 - **Google:** Calendar REST API and OAuth 2.0 through built-in `fetch`. No `googleapis`.
 - **Database:** PostgreSQL through `pg` (node-postgres) with plain SQL migration files.
 - **Tests and tooling:** Vitest, `supertest`, ESLint + `typescript-eslint` (the boundary rules in section 4 are enforced with `no-restricted-imports`), GitHub Actions with a Postgres service container.

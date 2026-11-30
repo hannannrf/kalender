@@ -39,26 +39,58 @@ publicRouter.post('/auth/register', async (req, res) => {
     });
     return;
   }
-  const session = await service.registerAccount(db(), email.value, password.value);
-  if (!session) {
+  const result = await service.registerAccount(db(), email.value, password.value, verifyLink(req));
+  if (result.kind === 'taken') {
     res.status(409).json({
       error: 'email_taken',
       fields: { email: 'An account with this email already exists. Sign in instead.' },
     });
     return;
   }
-  sendSession(res, 201, session);
+  if (result.kind === 'verify') {
+    res.status(201).json({ email: result.email, verify: result.sent ? 'sent' : 'failed' }); // S16: no session until the link is opened
+    return;
+  }
+  sendSession(res, 201, result.session);
 });
 
 publicRouter.post('/auth/sign-in', async (req, res) => {
   const email = checkEmail(req.body?.email);
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const session = email.ok && password ? await service.signIn(db(), email.value, password) : undefined;
+  if (session === 'unverified') {
+    res.status(403).json({
+      error: 'email_not_verified',
+      message: 'Confirm your email first. Open the link we emailed you (check Spam too), then sign in.',
+    });
+    return;
+  }
   if (!session) {
     res.status(401).json({ error: 'wrong_credentials', message: 'Email or password is wrong.' });
     return;
   }
   sendSession(res, 200, session);
+});
+
+/** S16: the link is built from Vercel's own host names, never from the request's Host header. Local runs use the request. */
+function verifyLink(req: Request) {
+  const host = process.env.VERCEL_ENV === 'production' ? process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_URL;
+  const origin = host ? `https://${host}` : `${req.protocol}://${req.get('host')}`;
+  return (token: string) => `${origin}/api/auth/verify-email?token=${token}`;
+}
+
+/** S16 "Send again": the same answer whether or not the account exists or needs a link. */
+publicRouter.post('/auth/resend-verification', async (req, res) => {
+  const email = checkEmail(req.body?.email);
+  if (email.ok) await service.resendConfirmation(db(), email.value, verifyLink(req));
+  res.status(202).json({ message: 'If this account still needs confirming, a new link is on its way. Check Spam too. You can ask again after a minute.' });
+});
+
+/** S16: the link in the email. Opens the sign-in screen with a notice either way. */
+publicRouter.get('/auth/verify-email', async (req, res) => {
+  const token = typeof req.query.token === 'string' ? req.query.token : '';
+  const ok = token.length > 0 && token.length <= 64 && (await service.confirmEmail(db(), token));
+  res.redirect(303, `/sign-in?verified=${ok ? '1' : '0'}`);
 });
 
 // Public so that signing out always works, even with an expired session.

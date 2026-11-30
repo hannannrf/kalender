@@ -8,6 +8,7 @@ import * as jobs from '../jobs';
 import * as reminders from '../reminders';
 import { withTransaction, type Db } from '../../shared/db';
 import { logError } from '../../shared/log';
+import { confirmationMail, mailer, type Mailer } from './mail';
 import * as repo from './repository';
 
 const BCRYPT_COST = 12;
@@ -24,21 +25,71 @@ async function startSession(db: Pool, userId: string, email: string): Promise<Se
   return { userId, email, token, expiresAt };
 }
 
-/** Returns undefined when the email already has an account. Inputs are already validated by domain.ts. */
-export async function registerAccount(db: Pool, email: string, password: string): Promise<Session | undefined> {
-  const user = await repo.insertUser(db, email, await bcrypt.hash(password, BCRYPT_COST));
-  return user && startSession(db, user.id, user.email);
+const VERIFY_HOURS = 24;
+
+/** S16: a new emailed link; only its hash is stored. */
+function newVerifyToken() {
+  const token = randomBytes(32).toString('base64url');
+  return { token, hash: hashToken(token), expiresAt: new Date(Date.now() + VERIFY_HOURS * 60 * 60 * 1000) };
+}
+
+async function sendLink(mailer: Mailer, email: string, link: string): Promise<boolean> {
+  try {
+    await mailer(confirmationMail(email, link));
+    return true;
+  } catch (err) {
+    logError('identity.sendConfirmation', err); // no address or link in the log
+    return false;
+  }
+}
+
+export type Registered = { kind: 'session'; session: Session } | { kind: 'verify'; email: string; sent: boolean } | { kind: 'taken' };
+
+/**
+ * FR-01 with S16: when email is configured the account waits for its emailed link (verifyLink builds the URL from
+ * the token); otherwise it is confirmed and signed in at once. Inputs are already validated by domain.ts.
+ */
+export async function registerAccount(db: Pool, email: string, password: string, verifyLink: (token: string) => string): Promise<Registered> {
+  const hash = await bcrypt.hash(password, BCRYPT_COST);
+  const send = mailer();
+  if (!send) {
+    const user = await repo.insertUser(db, email, hash);
+    return user ? { kind: 'session', session: await startSession(db, user.id, user.email) } : { kind: 'taken' };
+  }
+  const link = newVerifyToken();
+  const user = await repo.upsertUnverifiedUser(db, email, hash, link.hash, link.expiresAt);
+  if (user) return { kind: 'verify', email, sent: await sendLink(send, email, verifyLink(link.token)) };
+  // Nothing written: the email is confirmed (taken), or a link went out less than a minute ago.
+  const existing = await repo.findActiveUserByEmail(db, email);
+  return !existing || existing.email_verified_at ? { kind: 'taken' } : { kind: 'verify', email, sent: true };
+}
+
+/** S16 "Send again". Says nothing about whether the account exists. */
+export async function resendConfirmation(db: Pool, email: string, verifyLink: (token: string) => string): Promise<void> {
+  const send = mailer();
+  if (!send) return;
+  const link = newVerifyToken();
+  if (await repo.replaceVerifyToken(db, email, link.hash, link.expiresAt)) await sendLink(send, email, verifyLink(link.token));
+}
+
+/** S16: the emailed link. False when it is unknown, used or older than 24 hours. */
+export async function confirmEmail(db: Pool, token: string): Promise<boolean> {
+  return repo.confirmByToken(db, hashToken(token));
 }
 
 // Compared against when the email is unknown, so a wrong email takes as long as a wrong password.
 let dummyHash: string | undefined;
 
-/** Returns undefined for a wrong email or password, without saying which. */
-export async function signIn(db: Pool, email: string, password: string): Promise<Session | undefined> {
+/**
+ * Returns undefined for a wrong email or password, without saying which. Only after the right password does it
+ * say that the email still needs confirming (S16).
+ */
+export async function signIn(db: Pool, email: string, password: string): Promise<Session | 'unverified' | undefined> {
   const user = await repo.findActiveUserByEmail(db, email);
   dummyHash ??= await bcrypt.hash('not-a-real-password', BCRYPT_COST);
   const matches = await bcrypt.compare(password, user?.password_hash ?? dummyHash);
-  return user && matches ? startSession(db, user.id, user.email) : undefined;
+  if (!user || !matches) return undefined;
+  return user.email_verified_at ? startSession(db, user.id, user.email) : 'unverified';
 }
 
 export async function signOut(db: Pool, token: string): Promise<void> {
