@@ -9,13 +9,13 @@ describe('GET /api/health', () => {
   it.skipIf(process.env.DATABASE_URL)('reports the database as not configured when DATABASE_URL is missing', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ok', db: 'not_configured' });
+    expect(res.body).toEqual({ status: 'ok', db: 'not_configured', mail: 'off' });
   });
 
   it.runIf(process.env.DATABASE_URL)('reaches the database when DATABASE_URL is set', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ok', db: 'ok' });
+    expect(res.body).toEqual({ status: 'ok', db: 'ok', mail: 'off' });
   });
 
   it('answers other /api paths with 401 when signed out', async () => {

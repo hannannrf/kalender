@@ -28,6 +28,9 @@ export function mailer(): Mailer | null {
   };
 }
 
+/** S16: for /api/health. Says only whether email confirmation is on, never the address. */
+export const mailConfigured = (): boolean => mailer() !== null;
+
 export function confirmationMail(to: string, link: string): Mail {
   return {
     to,

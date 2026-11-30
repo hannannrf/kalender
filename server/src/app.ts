@@ -22,12 +22,12 @@ calendarSync.register(jobs);
 app.get('/api/health', async (_req, res) => {
   const pool = getPool();
   if (!pool) {
-    res.json({ status: 'ok', db: 'not_configured' });
+    res.json({ status: 'ok', db: 'not_configured', mail: identity.mailConfigured() ? 'on' : 'off' });
     return;
   }
   try {
     await pool.query('select 1');
-    res.json({ status: 'ok', db: 'ok' });
+    res.json({ status: 'ok', db: 'ok', mail: identity.mailConfigured() ? 'on' : 'off' });
   } catch {
     // Never return connection details (they can contain credentials).
     res.status(503).json({ status: 'degraded', db: 'unreachable' });
